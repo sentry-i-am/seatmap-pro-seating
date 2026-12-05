@@ -17,8 +17,8 @@ selection in a browser on eventyay. The same browser check on pretix is still op
 ## Install
 
 Install the package into the Python environment of your pretix or eventyay server. Then run the host's
-`migrate` and `rebuild` commands. `rebuild` copies the plugin's `frame.js` into the collected static files,
-and the buyer's seat map stays empty without it.
+database migrations and collect the static files. The static files include the plugin's `frame.js`, and the
+buyer's seat map stays empty without it.
 
 On pretix:
 
@@ -28,13 +28,18 @@ python -m pretix migrate
 python -m pretix rebuild
 ```
 
-On eventyay:
+On eventyay, the `app` directory holds a virtual environment that `uv` manages. Run these commands there:
 
 ```bash
-pip install seatmap-pro-seating
-python -m eventyay migrate
-python -m eventyay rebuild
+. .venv/bin/activate
+uv pip install seatmap-pro-seating
+python manage.py migrate
+python manage.py collectstatic --noinput
 ```
+
+On eventyay, `uv sync` removes packages that are not in the eventyay lock file, including this plugin. After
+you update eventyay with `uv sync`, run `uv pip install seatmap-pro-seating` again, or run `uv sync --inexact`
+instead.
 
 Restart the web and worker processes. Then enable **Seatmap Pro** in the plugin list of your event.
 
