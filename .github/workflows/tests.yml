@@ -3,6 +3,10 @@ name: Tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    # Every Monday at 06:00 UTC, so a change in pretix or eventyay shows up within a week.
+    - cron: '0 6 * * 1'
 
 permissions:
   contents: read
@@ -18,15 +22,31 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install flake8 isort
-      - run: flake8 seatmap_pro tests
-      - run: isort --check-only --diff seatmap_pro tests
+      - run: flake8 setup.py seatmap_pro tests
+      - run: isort --check-only --diff setup.py seatmap_pro tests
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build==1.6.1
+      - run: python -m build
+      - name: Check that the build compiled the translations
+        run: unzip -l dist/*.whl | grep -q 'seatmap_pro/locale/de/LC_MESSAGES/django.mo'
 
   pretix:
+    name: pretix (${{ matrix.pretix }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        pretix: ['pretix==2026.9.3', 'pretix']
+        # The oldest version allowed by PretixMeta.compatibility and the latest release.
+        pretix: ['pretix==2026.9.0', 'pretix']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,7 +55,60 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install '${{ matrix.pretix }}' -e . pytest pytest-django beautifulsoup4 jsonschema
+      - run: pip show pretix | head -2
       - name: Run unit and host flow tests
         run: |
           SEATING_PLAN_SCHEMA="$(python -c 'import pathlib, pretix; print(pathlib.Path(pretix.__file__).parent / "static/seating/seating-plan.schema.json")')" \
             pytest tests --ds=pretix.testutils.settings
+
+  eventyay:
+    name: eventyay (dev)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eventyay
+          POSTGRES_PASSWORD: eventyay
+          POSTGRES_DB: eventyay-db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U eventyay -d eventyay-db"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: fossasia/eventyay
+          ref: dev
+          path: eventyay
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install uv==0.13.6
+      - run: git -C eventyay log -1 --format='eventyay dev %h %cd'
+      - run: uv sync --directory eventyay/app --group test
+      - run: uv pip install --python eventyay/app/.venv/bin/python -e plugin beautifulsoup4 jsonschema
+      - name: Copy the plugin tests into the eventyay test suite
+        run: |
+          mkdir eventyay/app/tests/tickets/seatmap_pro
+          touch eventyay/app/tests/tickets/seatmap_pro/__init__.py
+          cp plugin/tests/test_*.py plugin/tests/host/test_host_flow.py eventyay/app/tests/tickets/seatmap_pro/
+      - name: Run unit and host flow tests
+        working-directory: eventyay/app
+        env:
+          EVY_POSTGRES_USER: eventyay
+          EVY_POSTGRES_PASSWORD: eventyay
+          EVY_POSTGRES_DB: eventyay-db
+          EVY_POSTGRES_HOST: localhost
+          EVY_POSTGRES_PORT: '5432'
+        run: |
+          SEATING_PLAN_SCHEMA="$PWD/eventyay/static/seating/seating-plan.schema.json" \
+            .venv/bin/python -m pytest tests/tickets/seatmap_pro -p no:cacheprovider
