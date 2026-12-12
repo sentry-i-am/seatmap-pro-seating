@@ -66,6 +66,12 @@ choosing seats. There the plugin loads the Seatmap Pro renderer and shows the ve
 free in your ticketing system can be selected, and they show the price of the mapped product. The selected seats
 go to the cart through the standard seat fields, so availability checks, quotas, and checkout work as usual.
 
+![The pretix event page with the Seatmap Pro map zoomed in to one section. Three seats in row 20 carry a check mark, and the line under the map reads "Selected seats: 3, total €60.00".](https://raw.githubusercontent.com/sentry-i-am/seatmap-pro-seating/main/docs/images/pretix-seat-map-selection.webp)
+
+![The pretix cart with three Seat products for row 20, seats 38, 39, and 40, at €20.00 each and €60.00 in total.](https://raw.githubusercontent.com/sentry-i-am/seatmap-pro-seating/main/docs/images/pretix-cart-with-seats.webp)
+
+Both screenshots come from pretix 2026.10.0 with this plugin.
+
 The organization token stays on your server. The browser receives only the public key and the event ID.
 
 ## Privacy and security notes
