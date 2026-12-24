@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seatmap-pro-seating"
-version = "0.2.1"
+version = "0.2.2"
 description = "Seatmap Pro seating plans for pretix and eventyay"
 readme = "README.md"
 license = "Apache-2.0"
@@ -19,6 +19,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://seatmap.pro"
+Documentation = "https://seatmap.pro/knowledge-base/ticketing-plugins/pretix/"
 Source = "https://github.com/sentry-i-am/seatmap-pro-seating"
 
 [project.entry-points."pretix.plugin"]

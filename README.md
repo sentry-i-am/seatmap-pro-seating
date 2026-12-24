@@ -4,9 +4,14 @@ This plugin lets buyers pick seats on a [Seatmap Pro](https://seatmap.pro) venue
 Prices, reservations, the cart, and orders stay in your ticketing system. Seatmap Pro supplies the venue
 drawing and the map the buyer clicks on.
 
+The Seatmap Pro knowledge base has a step-by-step guide for each system:
+
+- [Connect Seatmap Pro to pretix](https://seatmap.pro/knowledge-base/ticketing-plugins/pretix/)
+- [Connect Seatmap Pro to eventyay](https://seatmap.pro/knowledge-base/ticketing-plugins/eventyay/)
+
 **Status:** early version. GitHub Actions runs the tests on every push and every Monday against pretix
-2026.9.0, the latest pretix release, and the current eventyay `dev` branch. A buyer has completed seat
-selection in a browser on eventyay. The same browser check on pretix is still open.
+2026.9.0, the latest pretix release, and the current eventyay `dev` branch. We also checked it by hand in a
+browser: a full purchase with three seats on pretix 2026.10.0, and seat selection on eventyay.
 
 ## What you need
 
